@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Xentra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F4EE;
+    --card:#FFFFFF;
+    --card2:#EDEBE1;
+    --line:#E3E1D6;
+    --ink:#3D3D3A;
+    --ink-dim:#87857C;
+    --ink-faint:#A9A79C;
+    --amber:#D97757;
+    --amber-tint:#F0E4DB;
+    --err:#C1523C;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overscroll-behavior-y:none;}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;}
+  header{padding:14px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:relative;z-index:2;flex-shrink:0;background:var(--bg);}
+  .brand-mark{font-family:'Source Serif 4',serif;font-weight:600;font-size:20px;letter-spacing:-0.01em;}
+  .brand-mark .dot{color:var(--amber);}
+  .icon-btn{width:34px;height:34px;border-radius:9px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink-dim);cursor:pointer;}
+  .icon-btn:active{background:var(--card2);}
+  #chat{flex:1;overflow-y:auto;padding:18px 16px 140px;display:flex;flex-direction:column;gap:14px;position:relative;z-index:1;}
+  .empty-state{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:0;pointer-events:none;}
+  .empty-state.hidden{display:none;}
+  .empty-state .greeting{font-family:'Source Serif 4',serif;font-weight:500;font-size:26px;color:var(--ink);letter-spacing:-0.01em;}
+  .msg{max-width:86%;padding:11px 15px;border-radius:16px;font-size:14.5px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word;animation:rise 0.25s ease;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .msg.user{align-self:flex-end;background:var(--amber);color:#FFF9F5;border-bottom-right-radius:5px;font-weight:450;}
+  .msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px;color:var(--ink);}
+  .msg.ai.thinking{color:var(--ink-faint);font-family:'JetBrains Mono',monospace;font-size:12.5px;display:flex;align-items:center;gap:8px;}
+  .cursor{width:6px;height:13px;background:var(--amber);display:inline-block;animation:blink 1s step-start infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .msg-time{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--ink-faint);margin-top:4px;padding:0 2px;}
+  .msg.user + .msg-time{text-align:right;}
+  .msg-img{max-width:220px;border-radius:12px;display:block;margin-bottom:6px;}
+  .msg.user .msg-img{margin-left:auto;}
+  .file-chip{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.18);border-radius:9px;padding:6px 10px;font-size:12.5px;margin-bottom:4px;}
+  .msg.ai .file-chip{background:var(--card2);}
+  #inputwrap{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(16px + env(safe-area-inset-bottom));z-index:5;pointer-events:none;}
+  #attachPreview{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;pointer-events:auto;}
+  .attach-thumb{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1.5px solid var(--line);background:var(--card);flex-shrink:0;}
+  .attach-thumb img{width:100%;height:100%;object-fit:cover;}
+  .attach-thumb .file-label{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9px;color:var(--ink-dim);padding:4px;text-align:center;word-break:break-all;}
+  .attach-thumb .rm{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,0.5);color:#fff;border:none;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;}
+  #inputbar{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:8px 8px 8px 14px;box-shadow:0 4px 24px rgba(61,61,58,0.13),0 1px 4px rgba(61,61,58,0.07);pointer-events:auto;}
+  #textInput{flex:1;background:transparent;border:none;color:var(--ink);font-family:'Inter',sans-serif;font-size:14.5px;resize:none;max-height:110px;line-height:1.4;padding:4px 0;}
+  #textInput:focus{outline:none;}
+  #textInput::placeholder{color:var(--ink-faint);}
+  .bar-actions{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+  .attach-btn{width:34px;height:34px;border-radius:50%;border:none;background:transparent;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+  .attach-btn:active{background:var(--card2);}
+  #sendBtn{width:34px;height:34px;border-radius:50%;border:none;background:var(--amber);color:#FFF9F5;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+  #sendBtn:active{transform:scale(0.92);}
+  #sendBtn:disabled{background:var(--card2);color:var(--ink-faint);}
+  #overlay{position:fixed;inset:0;background:rgba(61,61,58,0.35);z-index:10;opacity:0;pointer-events:none;transition:opacity 0.2s ease;}
+  #overlay.show{opacity:1;pointer-events:auto;}
+  #sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));z-index:11;transform:translateY(100%);transition:transform 0.28s cubic-bezier(.2,.8,.2,1);max-height:90vh;overflow-y:auto;}
+  #sheet.show{transform:translateY(0);}
+  .sheet-title{font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;margin-bottom:16px;color:var(--ink);}
+  .clear-btn{width:100%;padding:11px;background:transparent;color:var(--err);border:1px solid var(--line);border-radius:12px;font-family:'Inter',sans-serif;font-size:12.5px;cursor:pointer;}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand-mark">xentra<span class="dot">.</span></span>
+  <div class="icon-btn" id="settingsBtn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+    </svg>
+  </div>
+</header>
+<div class="empty-state" id="emptyState">
+  <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+    <line x1="24" y1="4" x2="24" y2="44" stroke="#D97757" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="4" y1="24" x2="44" y2="24" stroke="#D97757" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="7.5" y1="7.5" x2="40.5" y2="40.5" stroke="#D97757" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="40.5" y1="7.5" x2="7.5" y2="40.5" stroke="#D97757" stroke-width="3.5" stroke-linecap="round"/>
+  </svg>
+  <div class="greeting" id="greetingText">Selamat siang, Julian</div>
+</div>
+<div id="chat"></div>
+<div id="inputwrap">
+  <div id="attachPreview"></div>
+  <div id="inputbar">
+    <button class="attach-btn" id="imgBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+    </button>
+    <button class="attach-btn" id="fileBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+    </button>
+    <textarea id="textInput" placeholder="Tulis pesan..." rows="1"></textarea>
+    <div class="bar-actions">
+      <button class="attach-btn" id="voiceBtn">
+        <svg id="voiceIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </button>
+      <button id="sendBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+<input type="file" id="imgInput" accept="image/*" style="position:fixed;left:-9999px;opacity:0;">
+<input type="file" id="fileInput" accept=".pdf,.txt,.doc,.docx,.csv,.md" style="position:fixed;left:-9999px;opacity:0;">
+<div id="overlay"></div>
+<div id="sheet">
+  <div class="sheet-title">Pengaturan</div>
+  <button class="clear-btn" id="clearBtn">Hapus semua riwayat chat</button>
+</div>
+<script>
+  const chat=document.getElementById('chat');
+  const emptyState=document.getElementById('emptyState');
+  const greetingText=document.getElementById('greetingText');
+  const textInput=document.getElementById('textInput');
+  const sendBtn=document.getElementById('sendBtn');
+  const settingsBtn=document.getElementById('settingsBtn');
+  const overlay=document.getElementById('overlay');
+  const sheet=document.getElementById('sheet');
+  const clearBtn=document.getElementById('clearBtn');
+  const imgBtn=document.getElementById('imgBtn');
+  const fileBtn=document.getElementById('fileBtn');
+  const imgInput=document.getElementById('imgInput');
+  const fileInput=document.getElementById('fileInput');
+  const voiceBtn=document.getElementById('voiceBtn');
+  const voiceIcon=document.getElementById('voiceIcon');
+  const attachPreview=document.getElementById('attachPreview');
+
+  const API_KEY='AQ.Ab8RN6ICUQlN1B3GwCrwEG6qucJkUKMELWI8audgfclrn-36dQ';
+  const MODEL='gemini-1.5-flash';
+  let history=JSON.parse(localStorage.getItem('xentra_history')||'[]');
+  let attachments=[];
+  let isRecording=false;
+  let recognition=null;
+
+  const h=new Date().getHours();
+  greetingText.textContent=h<11?'Selamat pagi, Julian':h<15?'Selamat siang, Julian':h<18?'Selamat sore, Julian':'Selamat malam, Julian';
+
+  if(history.length>0){
+    emptyState.classList.add('hidden');
+    history.forEach(m=>{if(typeof m.content==='string')renderMsg(m.role==='user'?'user':'ai',m.content);});
+  }
+
+  function openSheet(){overlay.classList.add('show');sheet.classList.add('show');}
+  function closeSheet(){overlay.classList.remove('show');sheet.classList.remove('show');}
+  settingsBtn.addEventListener('click',openSheet);
+  overlay.addEventListener('click',closeSheet);
+  clearBtn.addEventListener('click',()=>{
+    if(!confirm('Hapus semua riwayat chat?'))return;
+    history=[];localStorage.setItem('xentra_history','[]');
+    chat.querySelectorAll('.msg,.msg-time').forEach(el=>el.remove());
+    emptyState.classList.remove('hidden');closeSheet();
+  });
+
+  function timeNow(){const d=new Date();return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');}
+
+  function renderMsg(role,text,imgSrc,fileName){
+    emptyState.classList.add('hidden');
+    const div=document.createElement('div');
+    div.className='msg '+(role==='user'?'user':'ai');
+    if(imgSrc){const img=document.createElement('img');img.src=imgSrc;img.className='msg-img';div.appendChild(img);}
+    if(fileName){const chip=document.createElement('div');chip.className='file-chip';chip.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>${fileName}`;div.appendChild(chip);}
+    if(text){const t=document.createElement('span');t.textContent=text;div.appendChild(t);}
+    chat.appendChild(div);
+    const ts=document.createElement('div');ts.className='msg-time';ts.style.alignSelf=role==='user'?'flex-end':'flex-start';ts.textContent=timeNow();
+    chat.appendChild(ts);chat.scrollTop=chat.scrollHeight;
+  }
+
+  textInput.addEventListener('input',()=>{textInput.style.height='auto';textInput.style.height=Math.min(textInput.scrollHeight,110)+'px';});
+  textInput.addEventListener('keydown',(e)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+  sendBtn.addEventListener('click',sendMessage);
+
+  imgBtn.addEventListener('click',()=>imgInput.click());
+  imgInput.addEventListener('change',()=>{
+    const file=imgInput.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=e=>{const b64=e.target.result.split(',')[1];attachments.push({type:'image',name:file.name,base64:b64,mime:file.type,preview:e.target.result});renderThumb({type:'image',name:file.name,preview:e.target.result},attachments.length-1);};
+    reader.readAsDataURL(file);imgInput.value='';
+  });
+
+  fileBtn.addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',()=>{
+    const file=fileInput.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=e=>{attachments.push({type:'file',name:file.name,text:e.target.result.slice(0,8000)});renderThumb({type:'file',name:file.name},attachments.length-1);};
+    reader.readAsText(file);fileInput.value='';
+  });
+
+  function renderThumb(att,idx){
+    const wrap=document.createElement('div');wrap.className='attach-thumb';wrap.dataset.idx=idx;
+    if(att.type==='image'){const img=document.createElement('img');img.src=att.preview;wrap.appendChild(img);}
+    else{const lbl=document.createElement('div');lbl.className='file-label';lbl.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>${att.name}`;wrap.appendChild(lbl);}
+    const rm=document.createElement('button');rm.className='rm';rm.textContent='×';rm.onclick=()=>{attachments.splice(idx,1);wrap.remove();};
+    wrap.appendChild(rm);attachPreview.appendChild(wrap);
+  }
+
+  voiceBtn.addEventListener('click',()=>{
+    if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){alert('Browser kamu tidak support voice. Coba Chrome.');return;}
+    if(isRecording){recognition&&recognition.stop();isRecording=false;voiceBtn.classList.remove('recording');voiceIcon.style.stroke='';return;}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    recognition=new SR();recognition.lang='id-ID';recognition.interimResults=true;recognition.continuous=false;
+    recognition.onstart=()=>{isRecording=true;voiceBtn.classList.add('recording');voiceIcon.style.stroke='#C1523C';};
+    recognition.onresult=(e)=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;textInput.value=t;textInput.dispatchEvent(new Event('input'));};
+    recognition.onend=()=>{isRecording=false;voiceBtn.classList.remove('recording');voiceIcon.style.stroke='';};
+    recognition.onerror=(e)=>{isRecording=false;voiceBtn.classList.remove('recording');voiceIcon.style.stroke='';if(e.error==='not-allowed')alert('Izinkan akses mikrofon di browser.');};
+    try{recognition.start();}catch(e){console.error(e);}
+  });
+
+  async function sendMessage(){
+    const text=textInput.value.trim();
+    const hasAttach=attachments.length>0;
+    if(!text&&!hasAttach)return;
+    const hasImage=attachments.some(a=>a.type==='image');
+    let userContent;
+    if(hasImage){
+      userContent=[];
+      attachments.forEach(a=>{if(a.type==='image')userContent.push({inline_data:{mime_type:a.mime,data:a.base64}});});
+      const ft=attachments.filter(a=>a.type==='file').map(a=>`[File: ${a.name}]\n${a.text}`).join('\n\n');
+      const fullText=(ft?ft+'\n\n':'')+text;
+      if(fullText)userContent.push({text:fullText});
+    } else {
+      const ft=attachments.filter(a=>a.type==='file').map(a=>`[File: ${a.name}]\n${a.text}`).join('\n\n');
+      userContent=(ft?ft+'\n\n':'')+text;
+    }
+    const firstImg=attachments.find(a=>a.type==='image');
+    const firstFile=attachments.find(a=>a.type==='file');
+    renderMsg('user',text,firstImg?.preview,firstFile?.name);
+    history.push({role:'user',content:hasImage?userContent:userContent});
+    localStorage.setItem('xentra_history',JSON.stringify(history.slice(-20)));
+    textInput.value='';textInput.style.height='auto';
+    attachments=[];attachPreview.innerHTML='';
+    sendBtn.disabled=true;
+    const thinkingDiv=document.createElement('div');
+    thinkingDiv.className='msg ai thinking';
+    thinkingDiv.innerHTML='mikir <span class="cursor"></span>';
+    chat.appendChild(thinkingDiv);chat.scrollTop=chat.scrollHeight;
+
+    async function callAPI(retryCount=0){
+      const contents=history.slice(-14).map(m=>({
+        role:m.role==='assistant'?'model':'user',
+        parts:typeof m.content==='string'?[{text:m.content}]:m.content
+      }));
+      try{
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            system_instruction:{parts:[{text:'Kamu adalah Xentra, asisten pribadi yang membantu produktivitas. Jawab singkat, jelas, dan pakai bahasa Indonesia santai kecuali diminta lain. Langsung ke intinya, tanpa basa-basi berlebihan.'}]},
+            contents,
+            generationConfig:{maxOutputTokens:1024}
+          })
+        });
+        if(res.status===429){
+          const waitSec=Math.min(parseInt(res.headers.get('retry-after')||'60'),120);
+          let remaining=waitSec;
+          thinkingDiv.innerHTML=`nunggu limit selesai... ${waitSec}s <span class="cursor"></span>`;
+          const interval=setInterval(()=>{remaining--;thinkingDiv.innerHTML=`nunggu limit selesai... ${remaining}s <span class="cursor"></span>`;if(remaining<=0)clearInterval(interval);},1000);
+          await new Promise(r=>setTimeout(r,waitSec*1000));
+          clearInterval(interval);return callAPI(retryCount+1);
+        }
+        const data=await res.json();
+        thinkingDiv.remove();
+        if(data.error){renderMsg('ai','Error: '+data.error.message);}
+        else{
+          const reply=data.candidates?.[0]?.content?.parts?.[0]?.text||'Gak dapet respon.';
+          renderMsg('ai',reply);
+          history.push({role:'assistant',content:reply});
+          localStorage.setItem('xentra_history',JSON.stringify(history.slice(-20)));
+        }
+      }catch(err){thinkingDiv.remove();renderMsg('ai','Gagal konek. Cek koneksi internet.');}
+    }
+    await callAPI();
+    sendBtn.disabled=false;
+  }
+</script>
+</body>
+  </html>
